@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Conversor XLSX → SQL Firebird</title>
+  <link rel="stylesheet" href="Estilos/style.css" />
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js" defer></script>
+  <script src="Script/app.js" defer></script>
+</head>
+<body>
+  <main class="app-shell">
+  <div class="card converter-card">
+    <header class="hero">
+      <div class="hero-content">
+        <div class="hero-mark" aria-hidden="true">FX</div>
+        <div>
+          <p class="eyebrow">PLANILHAS · FIREBIRD</p>
+          <h1>Conversor de planilha para SQL</h1>
+          <p class="subtitle">Importe seus produtos, confira os dados e gere um script pronto para revisar.</p>
+        </div>
+      </div>
+      <button id="themeToggle" class="theme-toggle" type="button" aria-pressed="false">Modo escuro</button>
+    </header>
+
+    <div class="file-box">
+      <label for="fileInput">Selecione uma planilha de produtos (.xlsx ou .xls)</label>
+      <input type="file" id="fileInput" accept=".xlsx,.xls" />
+      <p class="hint">A primeira linha da aba deve conter os nomes das colunas. Você poderá escolher a aba e mapear os campos depois do carregamento.</p>
+    </div>
+
+    <div class="grid">
+      <label for="sheetSelect">
+        Aba da planilha
+        <select id="sheetSelect" disabled>
+          <option value="">Carregue um arquivo para selecionar uma aba</option>
+        </select>
+      </label>
+    </div>
+
+    <section id="mappingSection" class="data-section" hidden>
+      <h2>Mapeamento de colunas</h2>
+      <p class="hint">Associe cada campo do cadastro à coluna correspondente. DESCRICAO é obrigatória; campos sem associação recebem NULL ou o valor padrão indicado. A normalização do PREFIXO_BALANCA segue a regra personalizável abaixo.</p>
+      <div id="columnMapping" class="grid"></div>
+    </section>
+
+    <section id="previewSection" class="data-section" hidden>
+      <h2>Prévia e validação dos dados</h2>
+      <div id="validationSummary" class="validation-summary" role="status" aria-live="polite"></div>
+      <div class="table-container">
+        <table id="dataPreview"></table>
+      </div>
+      <p id="previewFootnote" class="hint"></p>
+    </section>
+
+    <div class="grid">
+      <label>
+        Nome da Tabela no Firebird
+        <input type="text" id="tableName" value="PRODUTOS" />
+      </label>
+
+      <label>
+        Coluna Código (PK)
+        <input type="text" id="colCodigo" value="CODIGO" />
+      </label>
+
+      <label>
+        Modo de Geração do Código
+        <select id="codMode">
+          <option value="max_block">Automático no Firebird (MAX(CODIGO) + 1)</option>
+          <option value="start_num">Sequencial a partir de um número</option>
+        </select>
+      </label>
+
+      <label>
+        Último Código Atual (se sequencial)
+        <input type="number" id="lastCode" value="0" min="0" />
+      </label>
+    </div>
+
+    <div class="settings-toggle-row">
+      <div>
+        <h2>Regra do prefixo da balança</h2>
+        <p class="hint">Ajuste o dígito inicial e o tamanho esperado do código.</p>
+      </div>
+      <button id="btnTogglePrefixSettings" class="setting-toggle" type="button" aria-expanded="false" aria-controls="prefixSettings">
+        Personalizar
+      </button>
+    </div>
+
+    <section id="prefixSettings" class="prefix-settings" hidden>
+      <div class="grid">
+        <label for="balancePrefixChar">
+          Dígito inicial
+          <input id="balancePrefixChar" type="text" value="2" maxlength="1" inputmode="numeric" pattern="[0-9]" />
+        </label>
+        <label for="balanceDigitsAfter">
+          Dígitos após o inicial
+          <input id="balanceDigitsAfter" type="number" value="6" min="1" max="12" step="1" />
+        </label>
+      </div>
+      <p class="hint">Códigos menores serão completados com zeros logo após o dígito inicial. Códigos maiores que o tamanho definido serão sinalizados e não poderão ser gerados.</p>
+    </section>
+
+    <div class="actions">
+      <button id="btnGenerate" disabled>Gerar SQL</button>
+      <button id="btnUpsert" class="secondary" disabled>Atualizar cadastro ou inserir</button>
+      <button id="btnDownload" class="download-button" disabled>Baixar .SQL</button>
+    </div>
+    <p class="hint">A geração divide os registros em lotes de até 200 produtos para contornar o limite do IBExpert.</p>
+    <p class="hint">A atualização procura pelo PREFIXO_BALANCA corrigido, pelo prefixo original quando ele foi normalizado e, por fim, pela DESCRICAO. Atualiza os dados sem mudar o código; se não encontrar, insere um novo produto. Como não há conexão com o Firebird, o conversor não verifica se essas chaves são únicas no banco; revise o SQL antes de executá-lo.</p>
+
+    <div class="info" id="status" role="status" aria-live="polite">Selecione o arquivo XLSX ou XLS para começar.</div>
+  </div>
+
+  <div class="card sql-card">
+    <div class="sql-heading">
+      <div>
+        <p class="eyebrow">SAÍDA</p>
+        <h2>Prévia do script SQL</h2>
+      </div>
+      <span class="sql-tag">FIREBIRD</span>
+    </div>
+    <textarea id="sqlOutput" placeholder="O script SQL aparecerá aqui..." readonly></textarea>
+    <p class="hint">Scripts com EXECUTE BLOCK usam SET TERM. Execute o arquivo .SQL no modo de script do cliente Firebird, não como uma consulta isolada.</p>
+  </div>
+  </main>
+</body>
+</html>
